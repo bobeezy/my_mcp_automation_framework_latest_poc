@@ -38,6 +38,7 @@ A modern, scalable, and maintainable end-to-end test automation framework built 
   - `GET /users/{id}`
   - `PUT /users/{id}`
   - `DELETE /users/{id}`
+  - `POST contract`: checks the create response shape on its own, since dummyjson does not persist created users
 - Shared API hook registration:
   - `hooks/ApiHooks.js`
   - `fixtures/apiTest.js`
@@ -47,6 +48,7 @@ A modern, scalable, and maintainable end-to-end test automation framework built 
 - `playwright-report/`: Playwright HTML report
 - `allure-results/`: raw Allure result files
 - `allure-report/`: generated Allure report
+- `runs/<runId>/manifest.json`: per-run record of case IDs, Jira keys, status, evidence paths, and BrowserStack session URL (when present)
 - API request/response attachments are created by `utils/apiReporter.js`:
   - method, URL, headers, params, body
   - response status, headers, body
@@ -54,24 +56,38 @@ A modern, scalable, and maintainable end-to-end test automation framework built 
 ## Project structure
 
 ```text
-my_mcp_automation_framework/
+my_mcp_automation_framework_latest_poc/
   .husky/
-    pre-commit
+    pre-commit              # npm run lint, then gitleaks detect
+  cases/                    # QA case catalog (see "QA traceability")
+    web/
+    manual/
+  clients/
+    AuthApiClient.js
+    UserApiClient.js
+    jira/                   # Jira gateway + plain REST client
   data/
     credentials/
-      .env.credentials
+      .env.credentials      # local only, gitignored
     web/
       login.json
     api/
       login.json
-  hooks/
-    WebHooks.js
-    ApiHooks.js
   fixtures/
     webTest.js
     apiTest.js
+  hooks/
+    WebHooks.js
+    ApiHooks.js
   pages/
     LoginPage.js
+  reporters/
+    runManifestReporter.js
+  runs/                     # generated per-run manifests (gitignored)
+  scripts/
+    jiraPull.js
+    jiraReport.js
+    casesManual.js
   tests/
     web/
       login.web.spec.js
@@ -80,7 +96,14 @@ my_mcp_automation_framework/
       user.crud.api.spec.js
   utils/
     apiReporter.js
+    browserStack.js
+    caseLink.js
+    caseStore.js
     env.js
+    jiraText.js
+    loadEnv.js
+    redact.js
+    runs.js
   eslint.config.js
   playwright.config.js
   package.json
@@ -296,12 +319,12 @@ npm run lint:fix
 
 1. (Optional, recommended) add `npm run lint` in CI before test execution.
 
-### Pre-commit lint hook (Husky)
+### Pre-commit hook (Husky)
 
 Purpose:
 
-- Automatically runs lint checks before each `git commit`.
-- Prevents commits that introduce lint errors.
+- Automatically runs lint checks, then a secret scan (gitleaks), before each `git commit`.
+- Prevents commits that introduce lint errors or leaked secrets.
 
 Setup steps:
 
@@ -326,7 +349,12 @@ npm i -D husky
 ```sh
 #!/usr/bin/env sh
 npm run lint
+
+#setup Gitleaks secret scanner before commits
+gitleaks detect --source .
 ```
+
+`gitleaks` must be installed on your machine (for example `brew install gitleaks`), or every commit will fail.
 
 1. Activate hooks locally (run once per clone):
 
@@ -373,7 +401,8 @@ Example fail output pattern:
 With your Husky pre-commit hook:
 
 - If lint fails, commit is blocked and you will see lint errors in terminal.
-- If commit succeeds, lint passed.
+- If lint passes, the gitleaks scan runs next. A detected secret also blocks the commit.
+- If commit succeeds, both checks passed.
 
 Lint config file:
 
@@ -608,7 +637,7 @@ Use the official Playwright MCP server to open Jira tickets in the browser, extr
         ".playwright-mcp",
         "--save-session"
       ],
-      "cwd": "/Users/bobeezy/Workspace/JavaScript/my_mcp_automation_framework"
+      "cwd": "/Users/lionelmangoua/Workspace/JavaScript/my_mcp_automation_framework_latest_poc"
     }
   }
 }
@@ -713,7 +742,7 @@ Minimal config block:
         ".playwright-mcp",
         "--save-session"
       ],
-      "cwd": "/Users/bobeezy/Workspace/JavaScript/my_mcp_automation_framework"
+      "cwd": "/Users/lionelmangoua/Workspace/JavaScript/my_mcp_automation_framework_latest_poc"
     }
   }
 }
@@ -763,7 +792,7 @@ Use this template for any Jira story:
 Use Playwright MCP to open Jira ticket: <JIRA_URL_OR_KEY>.
 
 Context:
-- Project path: /Users/bobeezy/Workspace/JavaScript/my_mcp_automation_framework
+- Project path: /Users/lionelmangoua/Workspace/JavaScript/my_mcp_automation_framework_latest_poc
 - Existing tests to review first: <SPEC_FILES>
 - Existing scenarios to exclude: <EXISTING_SCENARIOS_TO_EXCLUDE>
 
@@ -985,3 +1014,58 @@ Use these guardrails for maintainability and consistent design:
 - Security:
   - Never hardcode credentials or tokens in test code.
   - Keep secrets in `data/credentials/.env.credentials` (gitignored).
+
+## QA traceability (cases, Jira, BrowserStack)
+
+This layer sits on top of the existing framework. Local runs are unchanged.
+
+### Way of working
+
+1. Pull a Jira story into draft cases: `npm run jira:pull -- KAN-6`. Drafts go to `cases/drafts/KAN-6.json`, one per acceptance-criteria bullet. Nothing runs from drafts.
+2. QA reviews each draft, sets `type` (`automated` or `manual`), `priority`, and `reviewStatus` to `approved`, then moves it to `cases/web/` or `cases/manual/`.
+3. Automate approved automated cases. In the spec, call `linkCase(test.info(), '<CASE-ID>')` as the first line of the test. The test title must equal `automation.title` in the case file, or the test fails.
+4. Run locally (`npm run test:web`, `npm test`) or on BrowserStack (`npm run test:browserstack`). Each run writes `runs/<runId>/manifest.json` with case ids, Jira keys, status, evidence paths, and the BrowserStack session URL when present.
+5. Record manual results: `npm run cases:manual` (interactive) or `npm run cases:manual -- --case TC-WEB-LOGIN-M001 --result pass --note "text"`.
+6. Preview the Jira comment: `npm run jira:report` (or `-- --run <runId>`). Post it with `JIRA_SYNC=true npm run jira:report`. Posting never creates a bug or changes the story status. A person files product defects by hand.
+
+### Case files
+
+- `cases/web/TC-*.json` and `cases/manual/TC-*.json` are reviewed cases. `cases/drafts/` is for pulled drafts awaiting review.
+- Case ids look like `TC-WEB-LOGIN-001`. Duplicate ids fail the load.
+- `linkCase()` rejects missing ids, title mismatches, and manual cases used in specs.
+- Set `ENFORCE_CASE_REVIEW=true` to make a `draft` automated case fail its test. The default lets drafts run, and the report marks them `not approved`.
+
+### New env values (optional, add to `data/credentials/.env.credentials`)
+
+```bash
+# Jira (already documented above). JIRA_PROVIDER defaults to plain; plain is the only provider today.
+JIRA_PROVIDER=plain
+# Set to true only when you want jira:report to post comments.
+JIRA_SYNC=false
+
+# BrowserStack (needed only for test:browserstack)
+BROWSERSTACK_USERNAME=your_browserstack_username
+BROWSERSTACK_ACCESS_KEY=your_browserstack_access_key
+BROWSERSTACK_BUILD_NAME=my_mcp_automation_framework_latest_poc
+```
+
+### BrowserStack
+
+- Project `web-browserstack-chrome-win`: Chrome latest on Windows 11, against `tests/web`.
+- It is added to the project list only when `BROWSERSTACK_ENABLED=true`. `npm test`, `test:web`, and `test:api` never use it.
+- Each session is named after the test title. The session URL is attached as `browserstack-session.json` and copied into the manifest.
+
+### Where the new code lives
+
+- `cases/` case catalog. `utils/caseStore.js` loads and validates it.
+- `utils/caseLink.js` the `linkCase()` helper used by specs.
+- `reporters/runManifestReporter.js` writes `runs/<runId>/manifest.json`.
+- `clients/jira/` Jira gateway and plain REST client. `utils/jiraText.js` converts Jira text.
+- `scripts/` `jiraPull.js`, `jiraReport.js`, `casesManual.js`.
+- `utils/redact.js` shared redaction, used by the API reporter, manifests, and Jira text.
+
+### Known limits
+
+- BrowserStack has not been run end to end in this repo yet. It needs your BrowserStack account. The config and session helpers were checked with `--list` only.
+- Jira has been checked with a mock HTTP layer. Run `npm run jira:pull -- KAN-6` against your site before relying on it.
+- Allure results still record Playwright's fill step with the typed value, so `SuperSecretPassword!` can appear in `allure-results/`. Treat that folder as sensitive until this is fixed.

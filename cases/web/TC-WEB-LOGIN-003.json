@@ -1,0 +1,17 @@
+{
+  "id": "TC-WEB-LOGIN-003",
+  "title": "User is rejected with an invalid username",
+  "type": "automated",
+  "priority": "P1",
+  "jiraKey": "KAN-6",
+  "reviewStatus": "approved",
+  "steps": [
+    "Open /login",
+    "Submit an invalid username with the valid password"
+  ],
+  "expected": "URL stays on /login, the flash shows the invalid username message, and logout is hidden",
+  "automation": {
+    "spec": "tests/web/login.web.spec.js",
+    "title": "Negative: user fails login with invalid username"
+  }
+}

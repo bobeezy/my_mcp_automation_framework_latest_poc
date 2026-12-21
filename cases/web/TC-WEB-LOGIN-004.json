@@ -1,0 +1,17 @@
+{
+  "id": "TC-WEB-LOGIN-004",
+  "title": "User is rejected with an empty password",
+  "type": "automated",
+  "priority": "P1",
+  "jiraKey": "KAN-6",
+  "reviewStatus": "approved",
+  "steps": [
+    "Open /login",
+    "Submit the valid username with an empty password"
+  ],
+  "expected": "URL stays on /login, the flash shows the invalid password message, and logout is hidden",
+  "automation": {
+    "spec": "tests/web/login.web.spec.js",
+    "title": "Negative: user fails login with empty password"
+  }
+}

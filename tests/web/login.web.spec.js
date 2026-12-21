@@ -1,6 +1,7 @@
 const { test, expect } = require('../../fixtures/webTest');
 const { LoginPage } = require('../../pages/LoginPage');
 const { getRequiredEnv } = require('../../utils/env');
+const { linkCase } = require('../../utils/caseLink');
 const webLoginData = require('../../data/web/login.json');
 
 const validUsername = getRequiredEnv('WEB_LOGIN_USERNAME');
@@ -19,6 +20,7 @@ test.describe('Web Login - positive and negative scenarios', () => {
   }
 
   test('Positive: user logs in successfully', async ({ page }) => {
+    linkCase(test.info(), 'TC-WEB-LOGIN-001');
     expect.hasAssertions();
     const loginPage = new LoginPage(page);
 
@@ -38,6 +40,7 @@ test.describe('Web Login - positive and negative scenarios', () => {
   });
 
   test('Negative: user fails login with invalid password', async ({ page }) => {
+    linkCase(test.info(), 'TC-WEB-LOGIN-002');
     expect.hasAssertions();
     const loginPage = new LoginPage(page);
 
@@ -56,6 +59,7 @@ test.describe('Web Login - positive and negative scenarios', () => {
   });
 
   test('Negative: user fails login with invalid username', async ({ page }) => {
+    linkCase(test.info(), 'TC-WEB-LOGIN-003');
     expect.hasAssertions();
     const loginPage = new LoginPage(page);
 
@@ -74,6 +78,7 @@ test.describe('Web Login - positive and negative scenarios', () => {
   });
 
   test('Negative: user fails login with empty password', async ({ page }) => {
+    linkCase(test.info(), 'TC-WEB-LOGIN-004');
     expect.hasAssertions();
     const loginPage = new LoginPage(page);
 
@@ -92,6 +97,7 @@ test.describe('Web Login - positive and negative scenarios', () => {
   });
 
   test('Edge: login remains blocked with whitespace username and long password', async ({ page }) => {
+    linkCase(test.info(), 'TC-WEB-LOGIN-005');
     expect.hasAssertions();
     const loginPage = new LoginPage(page);
 

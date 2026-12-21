@@ -1,5 +1,5 @@
 {
-  "name": "my_mcp_automation_framework",
+  "name": "my_mcp_automation_framework_latest_poc",
   "version": "1.0.0",
   "description": "AI-assisted test automation framework using **Playwright + JavaScript** and a **Playwright MCP server** workflow to help generate test cases from Jira tickets.",
   "scripts": {
@@ -11,6 +11,10 @@
     "test:web": "PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright test tests/web",
     "test:api": "PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright test tests/api",
     "test:headed": "PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright test --headed",
+    "test:browserstack": "BROWSERSTACK_ENABLED=true playwright test --project=web-browserstack-chrome-win",
+    "jira:pull": "node scripts/jiraPull.js",
+    "jira:report": "node scripts/jiraReport.js",
+    "cases:manual": "node scripts/casesManual.js",
     "mcp:playwright": "npx -y @playwright/mcp@latest --browser chrome --output-dir .playwright-mcp --save-session",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -26,7 +30,7 @@
   "license": "ISC",
   "devDependencies": {
     "@eslint/js": "^9.39.4",
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^25.5.0",
     "allure-commandline": "^2.37.0",
     "allure-playwright": "^3.5.0",

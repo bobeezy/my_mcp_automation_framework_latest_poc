@@ -1,0 +1,17 @@
+{
+  "id": "TC-WEB-LOGIN-005",
+  "title": "Login stays blocked with a whitespace username and an oversized password",
+  "type": "automated",
+  "priority": "P1",
+  "jiraKey": "KAN-6",
+  "reviewStatus": "approved",
+  "steps": [
+    "Open /login",
+    "Submit a username with surrounding spaces and a very long password"
+  ],
+  "expected": "URL stays on /login, the flash shows a generic invalid message, and logout is hidden",
+  "automation": {
+    "spec": "tests/web/login.web.spec.js",
+    "title": "Edge: login remains blocked with whitespace username and long password"
+  }
+}

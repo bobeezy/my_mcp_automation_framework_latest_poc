@@ -1,0 +1,17 @@
+{
+  "id": "TC-WEB-LOGIN-001",
+  "title": "User logs in with valid credentials",
+  "type": "automated",
+  "priority": "P0",
+  "jiraKey": "KAN-6",
+  "reviewStatus": "approved",
+  "steps": [
+    "Open /login",
+    "Submit the configured valid username and password"
+  ],
+  "expected": "URL ends with /secure, the flash confirms login, and logout is visible",
+  "automation": {
+    "spec": "tests/web/login.web.spec.js",
+    "title": "Positive: user logs in successfully"
+  }
+}

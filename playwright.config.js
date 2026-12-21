@@ -4,8 +4,32 @@ require('dotenv').config({
   path: process.env.ENV_FILE || 'data/credentials/.env.credentials'
 });
 
+const {
+  BROWSERSTACK_PROJECT,
+  isBrowserStackEnabled,
+  buildBrowserStackWsEndpoint
+} = require('./utils/browserStack');
+
 const WEB_BASE_URL = process.env.WEB_BASE_URL || 'https://the-internet.herokuapp.com';
 const API_BASE_URL = process.env.API_BASE_URL || 'https://dummyjson.com';
+
+// BrowserStack is opt-in. npm test, test:web and test:api never start it.
+const browserStackProjects = isBrowserStackEnabled()
+  ? [
+      {
+        name: BROWSERSTACK_PROJECT,
+        testDir: './tests/web',
+        use: {
+          browserName: 'chromium',
+          baseURL: WEB_BASE_URL,
+          connectOptions: {
+            wsEndpoint: buildBrowserStackWsEndpoint(),
+            timeout: 60_000
+          }
+        }
+      }
+    ]
+  : [];
 
 module.exports = defineConfig({
   testDir: './tests',
@@ -16,7 +40,8 @@ module.exports = defineConfig({
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
-    ['allure-playwright', { detail: true, suiteTitle: false }]
+    ['allure-playwright', { detail: true, suiteTitle: false }],
+    ['./reporters/runManifestReporter.js']
   ],
   use: {
     trace: 'retain-on-failure',
@@ -50,6 +75,7 @@ module.exports = defineConfig({
       use: {
         baseURL: API_BASE_URL
       }
-    }
+    },
+    ...browserStackProjects
   ]
 });

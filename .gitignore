@@ -15,6 +15,7 @@ playwright-report/
 test-results/
 allure-results/
 allure-report/
+runs/
 .playwright-mcp/
 .playwright-browsers/
 .env

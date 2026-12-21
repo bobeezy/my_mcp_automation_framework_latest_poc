@@ -1,0 +1,15 @@
+{
+  "id": "TC-WEB-LOGIN-M001",
+  "title": "Password is masked and the error message stays readable on a narrow window",
+  "type": "manual",
+  "priority": "P2",
+  "jiraKey": "KAN-6",
+  "reviewStatus": "draft",
+  "steps": [
+    "Resize the browser to about 375px wide and open /login",
+    "Type any text into the password field",
+    "Submit an invalid password"
+  ],
+  "expected": "The password characters are masked, and the flash message is fully readable without horizontal scrolling",
+  "automation": null
+}
